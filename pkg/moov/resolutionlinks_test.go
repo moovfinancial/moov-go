@@ -1,32 +1,28 @@
 package moov_test
 
 import (
-	"os"
-	"runtime"
 	"testing"
+	"time"
 
 	"github.com/moovfinancial/moov-go/pkg/moov"
 	"github.com/stretchr/testify/require"
 )
 
+// Test_ResolutionLinks runs the create, list, get, and delete lifecycle against a shared test merchant.
+// While an active link exists, the API rejects another create with 409, so each run must end with no
+// active link. A run that stops before the delete step leaves one. The first step deletes those leftovers.
+// It skips recent links because the CI matrix jobs run this test at the same time, and a recent link
+// can belong to another job that is still running.
 func Test_ResolutionLinks(t *testing.T) {
-	// The CI matrix runs every OS at the same time against one shared merchant. Concurrent runs would
-	// create conflicting links and delete each other's links, so only the Linux job runs this test.
-	if os.Getenv("CI") != "" && runtime.GOOS != "linux" {
-		t.Skip("runs only in the Linux CI job because the test merchant's link state is shared")
-	}
-
 	mc := NewTestClient(t)
 
 	var resolutionLinkCode string
 
-	// A run that stops before "delete resolution link" leaves an active link, and the API rejects
-	// every later create with 409 until that link is gone.
 	t.Run("delete leftover active links", func(t *testing.T) {
 		links, err := mc.ListResolutionLinks(BgCtx(), MERCHANT_ID)
 		NoResponseError(t, err)
 		for _, link := range links {
-			if link.Status == moov.ResolutionLinkStatus_Active {
+			if link.Status == moov.ResolutionLinkStatus_Active && time.Since(link.CreatedOn) > 10*time.Minute {
 				NoResponseError(t, mc.DeleteResolutionLink(BgCtx(), MERCHANT_ID, link.ResolutionLinkCode))
 			}
 		}
