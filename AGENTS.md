@@ -48,7 +48,8 @@ Consumers import `github.com/moovfinancial/moov-go/pkg/moov` and call `moov.NewC
 
 ```bash
 make build                          # go build ./...
-make check                          # download lint-project.sh, then lint and test
+make check                          # run pactlint, download lint-project.sh, then lint and test
+make pactlint                       # run pactlint -minimal ./...
 SKIP_TESTS=yes make check           # lint only
 SKIP_LINTERS=yes make check         # tests only
 go test ./pkg/mhooks/... ./pkg/mv2607/...   # unit tests that do not need credentials
@@ -57,7 +58,7 @@ go test -run TestName ./pkg/moov/...        # one test
 go vet ./...
 ```
 
-`make check` downloads `lint-project.sh` from `moov-io/infra`. Cover threshold is 30 percent (`COVER_THRESHOLD=30.0`).
+`make check` runs `make pactlint` (`pactlint -minimal ./...`) and downloads `lint-project.sh` from `moov-io/infra`. Cover threshold is 30 percent (`COVER_THRESHOLD=30.0`).
 
 ## Credentials
 

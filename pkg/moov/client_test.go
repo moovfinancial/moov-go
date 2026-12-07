@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/moovfinancial/errors"
 	"github.com/moovfinancial/moov-go/pkg/moov"
 	"github.com/stretchr/testify/require"
 
@@ -65,6 +66,18 @@ func Test_Client(t *testing.T) {
 }
 
 func Test_Client_InvalidCredentials(t *testing.T) {
-	_, err := moov.NewClient(moov.WithCredentials(moov.Credentials{}))
-	require.Equal(t, moov.ErrCredentialsNotSet, err)
+	t.Run("WithCredentials", func(t *testing.T) {
+		_, err := moov.NewClient(moov.WithCredentials(moov.Credentials{}))
+		require.ErrorIs(t, err, moov.ErrCredentialsNotSet)
+		require.True(t, errors.HasFlag(err, errors.NotValid))
+	})
+
+	t.Run("NewClient env credentials", func(t *testing.T) {
+		t.Setenv(moov.ENV_MOOV_PUBLIC_KEY, "")
+		t.Setenv(moov.ENV_MOOV_SECRET_KEY, "")
+
+		_, err := moov.NewClient()
+		require.ErrorIs(t, err, moov.ErrCredentialsNotSet)
+		require.True(t, errors.HasFlag(err, errors.NotValid))
+	})
 }

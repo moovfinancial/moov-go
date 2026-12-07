@@ -7,8 +7,13 @@ endif
 build:
 	go build ./...
 
+.PHONY: pactlint
+pactlint:
+	@go run github.com/moovfinancial/go-agent-pact/linter/cmd/pactlint@latest -minimal ./...
+	@echo "pactlint: no findings"
+
 .PHONY: check
-check:
+check: pactlint
 ifeq ($(OS),Windows_NT)
 	go test ./...
 else

@@ -78,7 +78,7 @@ fix(accounts): return 404 instead of 500 for missing resources
 refactor(client): extract bearer-token header setup
 fix(transfers)!: require account-prefixed transfer paths
 docs: update installation snippet
-chore: upgrade Go to 1.26
+chore: upgrade Go to 1.27.4
 test(mhooks): add signature mismatch cases
 deprecate(accounts): mark UpdateAccount for removal
 ```

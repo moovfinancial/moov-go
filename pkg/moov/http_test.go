@@ -8,6 +8,9 @@ import (
 	"testing"
 	"time"
 
+	validation "github.com/go-ozzo/ozzo-validation/v4"
+	"github.com/moovfinancial/errors"
+	"github.com/moovfinancial/go-agent-pact/pact/valid"
 	"github.com/stretchr/testify/require"
 )
 
@@ -168,15 +171,73 @@ func TestCredentials_Validate(t *testing.T) {
 	t.Run("public+secret is valid", func(t *testing.T) {
 		c := Credentials{PublicKey: "pk", SecretKey: "sk"}
 		require.NoError(t, c.Validate())
+		require.NoError(t, c.ValidateWithContext(t.Context()))
 	})
 
 	t.Run("empty is invalid", func(t *testing.T) {
 		c := Credentials{}
-		require.ErrorIs(t, c.Validate(), ErrCredentialsNotSet)
+
+		err := c.Validate()
+		require.ErrorIs(t, err, ErrCredentialsNotSet)
+		require.True(t, errors.HasFlag(err, errors.NotValid))
+		var wrapFields validation.Errors
+		require.ErrorAs(t, err, &wrapFields)
+		require.Contains(t, wrapFields, "PublicKey")
+		require.Contains(t, wrapFields, "SecretKey")
+
+		ctxErr := c.ValidateWithContext(t.Context())
+		require.False(t, errors.HasFlag(ctxErr, errors.NotValid))
+		var ctxFields validation.Errors
+		require.ErrorAs(t, ctxErr, &ctxFields)
+		require.Contains(t, ctxFields, "PublicKey")
+		require.Contains(t, ctxFields, "SecretKey")
 	})
 
 	t.Run("partial basic creds is invalid", func(t *testing.T) {
-		require.ErrorIs(t, (&Credentials{PublicKey: "pk"}).Validate(), ErrCredentialsNotSet)
-		require.ErrorIs(t, (&Credentials{SecretKey: "sk"}).Validate(), ErrCredentialsNotSet)
+		missingSecret := &Credentials{PublicKey: "pk"}
+		err := missingSecret.Validate()
+		require.ErrorIs(t, err, ErrCredentialsNotSet)
+		require.True(t, errors.HasFlag(err, errors.NotValid))
+		var missingSecretFields validation.Errors
+		require.ErrorAs(t, missingSecret.ValidateWithContext(t.Context()), &missingSecretFields)
+		require.Contains(t, missingSecretFields, "SecretKey")
+		require.NotContains(t, missingSecretFields, "PublicKey")
+
+		missingPublic := &Credentials{SecretKey: "sk"}
+		err = missingPublic.Validate()
+		require.ErrorIs(t, err, ErrCredentialsNotSet)
+		require.True(t, errors.HasFlag(err, errors.NotValid))
+		var missingPublicFields validation.Errors
+		require.ErrorAs(t, missingPublic.ValidateWithContext(t.Context()), &missingPublicFields)
+		require.Contains(t, missingPublicFields, "PublicKey")
+		require.NotContains(t, missingPublicFields, "SecretKey")
+	})
+
+	t.Run("host whitespace runs in shadow by default", func(t *testing.T) {
+		c := Credentials{PublicKey: "pk", SecretKey: "sk", Host: "api moov.io"}
+		require.NoError(t, c.ValidateWithContext(t.Context()))
+		require.NoError(t, c.Validate())
+	})
+
+	t.Run("host whitespace rejected when change enforced", func(t *testing.T) {
+		valid.Configure(valid.Config{Enforce: []string{credentialsValidationChangeID}})
+		t.Cleanup(func() { valid.Configure(valid.Config{}) })
+
+		require.NoError(t, Credentials{PublicKey: "pk", SecretKey: "sk"}.ValidateWithContext(t.Context()))
+		require.NoError(t, Credentials{PublicKey: "pk", SecretKey: "sk", Host: "api.moov.io"}.ValidateWithContext(t.Context()))
+
+		c := Credentials{PublicKey: "pk", SecretKey: "sk", Host: "api moov.io"}
+		ctxErr := c.ValidateWithContext(t.Context())
+		require.False(t, errors.HasFlag(ctxErr, errors.NotValid))
+		var ctxFields validation.Errors
+		require.ErrorAs(t, ctxErr, &ctxFields)
+		require.Contains(t, ctxFields, "Host")
+
+		err := c.Validate()
+		require.True(t, errors.HasFlag(err, errors.NotValid))
+		require.NotErrorIs(t, err, ErrCredentialsNotSet)
+		var wrapFields validation.Errors
+		require.ErrorAs(t, err, &wrapFields)
+		require.Contains(t, wrapFields, "Host")
 	})
 }
