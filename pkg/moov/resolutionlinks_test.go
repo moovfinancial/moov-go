@@ -1,6 +1,8 @@
 package moov_test
 
 import (
+	"os"
+	"runtime"
 	"testing"
 
 	"github.com/moovfinancial/moov-go/pkg/moov"
@@ -8,6 +10,12 @@ import (
 )
 
 func Test_ResolutionLinks(t *testing.T) {
+	// The CI matrix runs every OS at the same time against one shared merchant. Concurrent runs would
+	// create conflicting links and delete each other's links, so only the Linux job runs this test.
+	if os.Getenv("CI") != "" && runtime.GOOS != "linux" {
+		t.Skip("runs only in the Linux CI job because the test merchant's link state is shared")
+	}
+
 	mc := NewTestClient(t)
 
 	var resolutionLinkCode string
