@@ -10,6 +10,7 @@ type IncurredFee struct {
 	AccountID   string        `json:"accountID,omitempty"`
 	WalletID    string        `json:"walletID,omitempty"`
 	CreatedOn   time.Time     `json:"createdOn,omitempty"`
+	BilledOn    *time.Time    `json:"billedOn,omitempty"`
 	FeeName     string        `json:"feeName,omitempty"`
 	Amount      AmountDecimal `json:"amount,omitempty"`
 	GeneratedBy *GeneratedBy  `json:"generatedBy,omitempty"`
