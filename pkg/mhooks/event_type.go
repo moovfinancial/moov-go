@@ -28,6 +28,8 @@ const (
 	EventTypeInvoiceCreated           = moov.EventTypeInvoiceCreated
 	EventTypeInvoiceUpdated           = moov.EventTypeInvoiceUpdated
 	EventTypeNetworkIDUpdated         = moov.EventTypeNetworkIDUpdated
+	EventTypePaymentLinkCreated       = moov.EventTypePaymentLinkCreated
+	EventTypePaymentLinkUpdated       = moov.EventTypePaymentLinkUpdated
 	EventTypePaymentMethodDisabled    = moov.EventTypePaymentMethodDisabled
 	EventTypePaymentMethodEnabled     = moov.EventTypePaymentMethodEnabled
 	EventTypeRefundCreated            = moov.EventTypeRefundCreated
@@ -191,6 +193,25 @@ type NetworkIDUpdated struct {
 	DiscoverMid   *string    `json:"discoverMid,omitempty"`
 	AmexMid       *string    `json:"amexMid,omitempty"`
 	UpdatedOn     *time.Time `json:"updatedOn,omitempty"`
+}
+
+type PaymentLinkCreated struct {
+	Code              moov.PaymentLinkCode   `json:"code"`
+	PartnerAccountID  string                 `json:"partnerAccountID"`
+	MerchantAccountID string                 `json:"merchantAccountID"`
+	PaymentLinkType   moov.PaymentLinkType   `json:"paymentLinkType"`
+	Status            moov.PaymentLinkStatus `json:"status"`
+}
+
+type PaymentLinkUpdated struct {
+	Code              moov.PaymentLinkCode   `json:"code"`
+	PartnerAccountID  string                 `json:"partnerAccountID"`
+	MerchantAccountID string                 `json:"merchantAccountID"`
+	PaymentLinkType   moov.PaymentLinkType   `json:"paymentLinkType"`
+	Status            moov.PaymentLinkStatus `json:"status"`
+	Uses              int64                  `json:"uses"`
+	// ID of the transfer that caused the update. Nil when the payment link was edited or disabled.
+	TransferID *string `json:"transferID,omitempty"`
 }
 
 type PaymentMethodDisabled struct {

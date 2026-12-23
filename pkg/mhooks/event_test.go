@@ -45,6 +45,24 @@ func TestParseEvent(t *testing.T) {
 		ExpiresOn:         createdOn,
 	}
 
+	paymentLinkCreated := PaymentLinkCreated{
+		Code:              "HZwnSJDhob",
+		PartnerAccountID:  "3b5c0f7e-6f0a-4b5e-9d53-0c1d7a0f2f11",
+		MerchantAccountID: "a1c6de0b-58f4-4f5e-8a2c-7e1f64f0c922",
+		PaymentLinkType:   moov.PaymentLinkType_Payment,
+		Status:            moov.PaymentLinkStatus_Active,
+	}
+
+	paymentLinkUpdated := PaymentLinkUpdated{
+		Code:              "HZwnSJDhob",
+		PartnerAccountID:  "3b5c0f7e-6f0a-4b5e-9d53-0c1d7a0f2f11",
+		MerchantAccountID: "a1c6de0b-58f4-4f5e-8a2c-7e1f64f0c922",
+		PaymentLinkType:   moov.PaymentLinkType_Payment,
+		Status:            moov.PaymentLinkStatus_Used,
+		Uses:              1,
+		TransferID:        moov.PtrOf("f2f0a3de-0a6b-4a0e-8f5b-5f3a3e9c7d33"),
+	}
+
 	// Initialize the HTTP handler func for the target webhook URL
 	webhookHandlerFunc := func(w http.ResponseWriter, r *http.Request) {
 		event, err := ParseEvent(r, secret)
@@ -76,6 +94,18 @@ func TestParseEvent(t *testing.T) {
 
 			t.Logf("Got AuthorizationExpiring webhook with authorizationID=%v", got.AuthorizationID)
 			require.Equal(t, authorizationExpiring, *got)
+		case EventTypePaymentLinkCreated:
+			got, err := event.PaymentLinkCreated()
+			require.NoError(t, err)
+
+			t.Logf("Got PaymentLinkCreated webhook with code=%v", got.Code)
+			require.Equal(t, paymentLinkCreated, *got)
+		case EventTypePaymentLinkUpdated:
+			got, err := event.PaymentLinkUpdated()
+			require.NoError(t, err)
+
+			t.Logf("Got PaymentLinkUpdated webhook with code=%v", got.Code)
+			require.Equal(t, paymentLinkUpdated, *got)
 		default:
 			require.FailNow(t, "unexpected event type: %v", event.EventType)
 		}
@@ -102,6 +132,28 @@ func TestParseEvent(t *testing.T) {
 		{
 			eventType: EventTypeAuthorizationExpiring,
 			data:      authorizationExpiring,
+		},
+		{
+			eventType: "paymentLink.created",
+			data: json.RawMessage(`{
+				"code": "HZwnSJDhob",
+				"partnerAccountID": "3b5c0f7e-6f0a-4b5e-9d53-0c1d7a0f2f11",
+				"merchantAccountID": "a1c6de0b-58f4-4f5e-8a2c-7e1f64f0c922",
+				"paymentLinkType": "payment",
+				"status": "active"
+			}`),
+		},
+		{
+			eventType: "paymentLink.updated",
+			data: json.RawMessage(`{
+				"code": "HZwnSJDhob",
+				"partnerAccountID": "3b5c0f7e-6f0a-4b5e-9d53-0c1d7a0f2f11",
+				"merchantAccountID": "a1c6de0b-58f4-4f5e-8a2c-7e1f64f0c922",
+				"paymentLinkType": "payment",
+				"status": "used",
+				"uses": 1,
+				"transferID": "f2f0a3de-0a6b-4a0e-8f5b-5f3a3e9c7d33"
+			}`),
 		},
 	} {
 		t.Run(fmt.Sprintf("%d %v", i, tt.eventType), func(t *testing.T) {
