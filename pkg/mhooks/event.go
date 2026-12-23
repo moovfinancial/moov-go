@@ -63,6 +63,10 @@ func ParseEvent(r *http.Request, secret string) (*Event, error) {
 		eventData = &event.disputeUpdated
 	case EventTypeNetworkIDUpdated:
 		eventData = &event.networkIDUpdated
+	case EventTypePaymentLinkCreated:
+		eventData = &event.paymentLinkCreated
+	case EventTypePaymentLinkUpdated:
+		eventData = &event.paymentLinkUpdated
 	case EventTypePaymentMethodDisabled:
 		eventData = &event.paymentMethodDisabled
 	case EventTypePaymentMethodEnabled:
@@ -142,6 +146,8 @@ type Event struct {
 	invoiceCreated           *InvoiceCreated
 	invoiceUpdated           *InvoiceUpdated
 	networkIDUpdated         *NetworkIDUpdated
+	paymentLinkCreated       *PaymentLinkCreated
+	paymentLinkUpdated       *PaymentLinkUpdated
 	paymentMethodDisabled    *PaymentMethodDisabled
 	paymentMethodEnabled     *PaymentMethodEnabled
 	refundCreated            *RefundCreated
@@ -288,6 +294,22 @@ func (e Event) NetworkIDUpdated() (*NetworkIDUpdated, error) {
 	}
 
 	return e.networkIDUpdated, nil
+}
+
+func (e Event) PaymentLinkCreated() (*PaymentLinkCreated, error) {
+	if e.EventType != EventTypePaymentLinkCreated {
+		return nil, newInvalidEventTypeError(EventTypePaymentLinkCreated, e.EventType)
+	}
+
+	return e.paymentLinkCreated, nil
+}
+
+func (e Event) PaymentLinkUpdated() (*PaymentLinkUpdated, error) {
+	if e.EventType != EventTypePaymentLinkUpdated {
+		return nil, newInvalidEventTypeError(EventTypePaymentLinkUpdated, e.EventType)
+	}
+
+	return e.paymentLinkUpdated, nil
 }
 
 func (e Event) PaymentMethodDisabled() (*PaymentMethodDisabled, error) {

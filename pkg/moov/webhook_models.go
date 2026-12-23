@@ -26,6 +26,8 @@ const (
 	EventTypeInvoiceCreated           EventType = "invoice.created"
 	EventTypeInvoiceUpdated           EventType = "invoice.updated"
 	EventTypeNetworkIDUpdated         EventType = "networkID.updated"
+	EventTypePaymentLinkCreated       EventType = "paymentLink.created"
+	EventTypePaymentLinkUpdated       EventType = "paymentLink.updated"
 	EventTypePaymentMethodDisabled    EventType = "paymentMethod.disabled"
 	EventTypePaymentMethodEnabled     EventType = "paymentMethod.enabled"
 	EventTypeRefundCreated            EventType = "refund.created"
